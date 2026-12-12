@@ -1,0 +1,14 @@
+Disk /dev/sda: 1953523712 sectors, 931.5 GiB
+Model: Extreme SSD     
+Sector size (logical/physical): 512/4096 bytes
+Disk identifier (GUID): B726DBE4-058E-47C1-A7DF-416C8CDB7C8A
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 1953523678
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 4029 sectors (2.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            2048         2099199   1024.0 MiB  EF00  EFI system partition
+   2         2099200       136316927   64.0 GiB    0700  MAINT
+   3       136316928      1953521663   866.5 GiB   8E00  multiboot-lvm

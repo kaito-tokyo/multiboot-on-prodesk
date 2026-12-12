@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Mac side: switch the input of the Dell S2721Q on the ProDesk's DisplayPort, through whichever OS the ProDesk runs.
+#   prodesk-display dp|hdmi1|hdmi2|status
+#     dp = the ProDesk (DisplayPort-1, 0x0f), hdmi1 = HDMI-1 (0x11, the Mac mini), hdmi2 = HDMI-2 (0x12)
+# Used by the macOS Shortcut "ProDesk 画面切り替え" (built by scripts/make-prodesk-shortcut.sh).
+#
+# The controlling host decides when the picture changes, not the ProDesk's boots: the ProDesk often works in the
+# background while the monitor shows the Mac mini. The DDC/CI command goes over the DP cable, which the monitor
+# accepts even while it shows HDMI (tested 2026-12-04, log step 65). Its input auto-select stays off.
+#   Linux:   ddcutil setvcp 60 <value> (as the user; needs ddcutil and access to /dev/i2c-*)
+#   Windows: monitor handles exist only in the desktop session, not in SSH's. So the request goes to
+#            %LOCALAPPDATA%\prodesk-monitor and the scheduled task "ProDesk monitor input" (runs monitor-input.ps1 in
+#            the logged-on user's session) carries it out. The task is registered here on first use. Needs someone
+#            logged on to Windows.
+set -uo pipefail
+. "$(dirname "$0")/prodesk-ssh.sh"
+
+case "${1:-}" in
+  dp) value=0x0f ;; hdmi1) value=0x11 ;; hdmi2) value=0x12 ;; status) value= ;;
+  *) sed -n '3,4s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac
+
+prodesk_find || exit 1
+
+if [ "$PRODESK_OS" = windows ]; then
+  # Single quotes only: the command travels inside cmd's double quotes.
+  out=$(prodesk_ps "& (Join-Path \$HOME '$PRODESK_WS_WIN\scripts\monitor-input.ps1') -Request '${value:-status}'" 2>&1)
+  rc=$?
+else
+  if [ -n "$value" ]; then
+    out=$(prodesk_ssh "ddcutil setvcp 60 $value && ddcutil getvcp 60" 2>&1); rc=$?
+  else
+    out=$(prodesk_ssh "ddcutil getvcp 60" 2>&1); rc=$?
+  fi
+fi
+printf '%s\n' "$out"
+[ $rc = 0 ] && exit 0
+echo "失敗しました（終了コード $rc）"
+exit 1

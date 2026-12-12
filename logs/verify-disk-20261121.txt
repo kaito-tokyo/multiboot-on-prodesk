@@ -1,0 +1,56 @@
+== Disk: size=1000204140544 logical=512 physical=4096
+  OK   512-byte logical sectors (FAT/GPT built for 512)
+== Protective MBR
+  OK   MBR signature 55AA
+  OK   exactly one MBR entry of type 0xEE (found ['0xee'])
+  OK   0xEE entry starts at LBA 1 (=1)
+  OK   0xEE entry size 0xffffffff (Windows convention 0xFFFFFFFF; spec value would be 1953523711)
+  OK   boot indicator 0x00 (=0x00); UEFI spec requires it not to be set
+Exception ignored in atexit callback <function <lambda> at 0x773c7252b530>:
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <lambda>
+SystemExit: 0
+== GPT (sgdisk on a sparse copy with the real header/tail areas)
+       
+       No problems found. 4029 free sectors (2.0 MiB) available in 2
+       segments, the largest of which is 2015 (1007.5 KiB) in size.
+  OK   sgdisk -v: no problems (CRCs, backup header, overlaps)
+       Number  Start (sector)    End (sector)  Size       Code  Name
+          1            2048         2099199   1024.0 MiB  EF00  EFI system partition
+          2         2099200      1953521663   930.5 GiB   8E00  
+  OK   partition 1 type = EFI System (C12A7328-F81F-11D2-BA4B-00A0C93EC93B (EFI system partition))
+  OK   partition 1 starts at LBA 2048 (1 MiB aligned)
+== FAT32 file system on the ESP (/mnt/c/Users/<user>/multiboot-build/verify/esp.bin)
+       bytes/sector=512 sectors/cluster=8 reserved=32 FATs=2 FATsize=2044 total=2097152
+       hidden=0 rootcluster=2 fsinfo=1 backupboot=6 type=b'FAT32   ' media=0xf0
+  OK   boot sector signature 55AA
+  OK   512 bytes per sector (matches the disk)
+  OK   cluster count 261629 >= 65525, so it is FAT32 by the spec's definition (UEFI decides by count)
+  OK   FS type string 'FAT32'
+  OK   volume size = partition size (2097152 sectors)
+  OK   hidden sectors 0 (UEFI FAT driver ignores this field)
+Exception ignored in atexit callback <function <lambda> at 0x749da07eb530>:
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <lambda>
+SystemExit: 0
+       32 sectors/track, 64 heads
+                0 hidden sectors
+          2097152 sectors total
+       Checking for unused clusters.
+       Checking free cluster summary.
+       /mnt/c/Users/<user>/multiboot-build/verify/esp.bin: 24 files, 1014/261629 clusters
+  OK   fsck.fat -n: clean
+       label: ESP
+== Boot files
+  OK   present: \EFI\BOOT\BOOTX64.EFI
+  OK   present: \EFI\BOOT\grubx64.efi
+  OK   present: \EFI\BOOT\mmx64.efi
+  OK   present: \loader\loader.conf
+  OK   present: \loader\entries\mokmanager.conf
+  OK   8.3 short name BOOTX64.EFI exists (fallback path lookup)
+  OK   EFI/BOOT/BOOTX64.EFI: PE32+ x86-64 EFI application (machine=0x8664 subsystem=10)
+  OK   EFI/BOOT/grubx64.efi: PE32+ x86-64 EFI application (machine=0x8664 subsystem=10)
+  OK   EFI/BOOT/mmx64.efi: PE32+ x86-64 EFI application (machine=0x8664 subsystem=10)
+  OK   all files match multiboot/manifest.sha256
+
+RESULT: PASS

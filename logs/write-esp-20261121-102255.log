@@ -1,0 +1,45 @@
+**********************
+PowerShell トランスクリプトの開始
+開始時刻: 20261121102255
+ユーザー名: PRODESK-400-G4-\umireon
+RunAs ユーザー: PRODESK-400-G4-\umireon
+構成名: 
+マシン: PRODESK-400-G4- (Microsoft Windows NT 10.0.26300.0)
+ホスト アプリケーション: C:\Program Files\PowerShell\7\pwsh.dll
+プロセス ID: 7808
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.26300
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+
+Number         : 1
+FriendlyName   : SanDisk Extreme SSD
+SerialNumber   : <redacted>
+BusType        : USB
+Size           : 1000204140544
+IsBoot         : False
+IsSystem       : False
+IsOffline      : True
+PartitionStyle : GPT
+
+Checking image hash...
+ESP partition offset: 1048576
+Verifying...
+readback sha256: 5e4416fde1ddc93e52d7da00b546c496d191ec7441ae16a81f982046a8d72413
+
+PartitionNumber     Offset         Size GptType                                Type
+---------------     ------         ---- -------                                ----
+              1    1048576   1073741824 {c12a7328-f81f-11d2-ba4b-00a0c93ec93b} System
+              2 1074790400 999128301568 {e6d6d379-f507-44c2-a23c-238f2a3df928} Unknown
+
+OK: SanDisk ESP written and verified.
+**********************
+PowerShell トランスクリプトの終了
+終了時刻: 20261121102316
+**********************

@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Reboot the ProDesk into a chosen OS (Ubuntu, Debian and Arch run this; like grub-set-default + efibootmgr --bootnext).
+#   sudo prodesk-reboot ubuntu|arch|...        GRUB default := that entry (kept), next boot: SanDisk
+#     (any Master GRUB menu id: ubuntu, ubuntu-old, ubuntu-grub, trixie, trixie-old,
+#      forky, forky-old, fedora, fedora-old, arch, arch-lts)
+#   sudo prodesk-reboot windows                next boot: Windows Boot Manager (GRUB default unchanged)
+#   sudo prodesk-reboot sandisk                next boot: SanDisk, GRUB default unchanged
+#   sudo prodesk-reboot status                 show what is set, change nothing
+#   add --no-reboot to only set it, or --force to reboot even if logins or inhibitors would block it
+#   (systemctl reboot -i; unsaved work in the desktop session is lost).
+# Install: sudo install -m 755 scripts/prodesk-reboot /usr/local/sbin/   (needs efibootmgr)
+#
+# Firmware: BootNext (one boot only) = the SanDisk entry or Windows Boot Manager, found by description (the numbers
+#   can change; the SanDisk one is an HP auto entry tied to the USB port). Without BootNext, BootOrder starts Windows.
+# GRUB: \EFI\debian\grubenv with saved_entry=<menu id>; esp/grub/grub.cfg only reads it, so the choice persists.
+#   The file is written whole (1024-byte GRUB environment block) via a temporary file and rename.
+set -euo pipefail
+
+SANDISK_DESC='SanDisk Extreme SSD'
+WINDOWS_DESC='Windows Boot Manager'
+ENV_REL=EFI/debian/grubenv
+CFG_REL=EFI/debian/grub.cfg
+CFG_MARK='# Multiboot menu of the SanDisk ESP.'
+
+target=${1:-}; reboot=1; force=0
+for a in "${@:2}"; do
+  case "$a" in --no-reboot) reboot=0;; --force) force=1;; *) echo "unknown option $a"; exit 2;; esac
+done
+case "$target" in ubuntu|ubuntu-old|ubuntu-grub|trixie|trixie-old|forky|forky-old|fedora|fedora-old|arch|arch-lts|windows|sandisk|status) ;; *)
+  sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2;; esac
+[ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
+command -v efibootmgr >/dev/null || { echo "efibootmgr is not installed"; exit 1; }
+
+# The SanDisk ESP: /boot/efi (Ubuntu) or /efi (Arch, automount: reading it mounts it).
+ESP=
+for d in ${ESP_DIR:-} /boot/efi /efi; do
+  if [ -f "$d/$CFG_REL" ] && [ "$(head -1 "$d/$CFG_REL")" = "$CFG_MARK" ] \
+     && [ "$(stat -f -c %T "$d/$CFG_REL")" = msdos ]; then ESP=$d; break; fi  # FAT; findmnt -T lists autofs too
+done
+[ -n "$ESP" ] || { echo "SanDisk ESP not found (no $CFG_REL with the multiboot header under /boot/efi or /efi)"; exit 1; }
+
+bootnum() {  # description prefix -> exactly one Boot#### number
+  local n
+  n=$(efibootmgr | awk -v d="$1" 'match($0, /^Boot[0-9A-F][0-9A-F][0-9A-F][0-9A-F]\*? /) {
+        rest = substr($0, RLENGTH + 1); if (index(rest, d) == 1) print substr($0, 5, 4) }')
+  [ "$(printf '%s\n' "$n" | grep -c .)" = 1 ] || { echo "need exactly one boot entry named '$1*', found: ${n:-none}" >&2; return 1; }
+  echo "$n"
+}
+
+write_env() {  # menu id: write the whole environment block
+  local body tmp=$ESP/$ENV_REL.new
+  body='# GRUB Environment Block'$'\n'"saved_entry=$1"$'\n'
+  { printf '%s' "$body"; head -c $((1024 - ${#body})) /dev/zero | tr '\0' '#'; } > "$tmp"
+  [ "$(stat -c %s "$tmp")" = 1024 ] || { rm -f "$tmp"; echo "bad grubenv size"; exit 1; }
+  sync "$tmp"; mv "$tmp" "$ESP/$ENV_REL"; sync "$ESP/$ENV_REL"
+}
+
+show() {
+  local e='(none: first entry)'
+  if [ -f "$ESP/$ENV_REL" ]; then
+    e=$(grep -a '^saved_entry=' "$ESP/$ENV_REL" | cut -d= -f2- || true); e=${e:-'(none: first entry)'}
+  fi
+  echo "ESP:          $ESP"
+  echo "GRUB default: $e"
+  efibootmgr | grep -E '^Boot(Current|Next|Order):' | sed 's/^/firmware:     /'
+}
+
+if [ "$target" = status ]; then show; exit 0; fi
+
+case "$target" in
+  windows) next=$(bootnum "$WINDOWS_DESC") ;;
+  sandisk) next=$(bootnum "$SANDISK_DESC") ;;
+  *)
+    next=$(bootnum "$SANDISK_DESC")
+    grep -Eq -- "^menuentry .* --id $target \{" "$ESP/$CFG_REL" \
+      || { echo "no menu entry with --id $target in \\$CFG_REL"; exit 1; }
+    write_env "$target" ;;
+esac
+efibootmgr --bootnext "$next" >/dev/null
+show
+[ "$reboot" = 1 ] || exit 0
+echo "rebooting into $target"
+if [ "$force" = 1 ]; then systemctl reboot -i; exit; fi
+# Recent systemd: even root's interactive "systemctl reboot" refuses while other sessions are logged in or a
+# block inhibitor is held. The target is already set, so any normal reboot (desktop menu) goes there too.
+if ! systemctl reboot; then
+  echo
+  echo "The reboot was refused (see above). The target is set: reboot from the desktop menu,"
+  echo "or run: sudo prodesk-reboot $target --force"
+  exit 1
+fi

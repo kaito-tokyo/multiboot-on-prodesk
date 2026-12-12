@@ -1,0 +1,84 @@
+#cloud-config
+# Ubuntu 26.04.1 desktop installer (ubuntu-desktop-bootstrap) for the SanDisk multiboot disk.
+# Only "storage" is fixed here; every other section stays interactive in the GUI.
+# Use: sudo cp this file /autoinstall.yaml && sudo snap restart ubuntu-desktop-bootstrap.subiquity-server
+#
+# Layout (LOG.md step 13):
+#   sda1 ESP 1 GiB        -> keep as is, /boot/efi, GRUB target (never format)
+#   sda2 MAINT 64 GiB     -> keep as is, not mounted
+#   sda3 LVM, vg_multiboot -> keep VG, create LV "ubuntu" 150G ext4 for /
+autoinstall:
+  version: 1
+  interactive-sections:
+    - locale
+    - keyboard
+    - network
+    - proxy
+    - apt
+    - source
+    - identity
+    - ssh
+    - ubuntu-pro
+    - active-directory
+    - codecs
+    - drivers
+    - timezone
+  storage:
+    config:
+      - type: disk
+        id: disk-sandisk
+        serial: SanDisk_Extreme_Portable_SSD_XXXXXXXXXXXX   # replace with your disk (ls /dev/disk/by-id)
+        ptable: gpt
+        preserve: true
+      - type: partition
+        id: part-esp
+        device: disk-sandisk
+        number: 1
+        offset: 1048576
+        size: 1073741824
+        flag: boot
+        grub_device: true
+        preserve: true
+      - type: partition
+        id: part-maint
+        device: disk-sandisk
+        number: 2
+        offset: 1074790400
+        size: 68719476736
+        preserve: true
+      - type: partition
+        id: part-lvm
+        device: disk-sandisk
+        number: 3
+        offset: 69794267136   # = LBA 136316928 * 512
+        size: 930408824832
+        flag: lvm
+        preserve: true
+      - type: lvm_volgroup
+        id: vg-multiboot
+        name: vg_multiboot
+        devices: [part-lvm]
+        preserve: true
+      - type: lvm_partition
+        id: lv-ubuntu
+        name: ubuntu
+        volgroup: vg-multiboot
+        size: 150G
+        wipe: superblock
+      - type: format
+        id: fmt-esp
+        volume: part-esp
+        fstype: fat32
+        preserve: true
+      - type: format
+        id: fmt-root
+        volume: lv-ubuntu
+        fstype: ext4
+      - type: mount
+        id: mnt-esp
+        device: fmt-esp
+        path: /boot/efi
+      - type: mount
+        id: mnt-root
+        device: fmt-root
+        path: /
