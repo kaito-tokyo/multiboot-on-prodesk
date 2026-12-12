@@ -1,0 +1,24 @@
+.DS_Store
+__pycache__/
+
+# Private keys never belong here (the MOK keys live in a YubiKey, a TPM, or encrypted off-repo).
+*.key
+*.key.gpg
+
+# Third-party binaries: re-fetch and verify with scripts/fetch-inputs.sh / scripts/arch-fetch-bootstrap.sh.
+inputs/debian/pool/
+inputs/debian/dists/trixie/Packages.xz
+inputs/arch/*.tar.zst
+*.efi
+*.EFI
+*.deb
+
+# Raw disk dumps and generated images
+*.bin
+*.img
+*.raw
+*.vhd
+*.vhdx
+
+# Signed Shortcuts carry the signer's identity; rebuild with scripts/make-prodesk-shortcut.sh.
+*.shortcut
