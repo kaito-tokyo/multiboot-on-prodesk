@@ -1,0 +1,25 @@
+#!/usr/bin/sh
+# kernel-install plugin for Fedora on the ProDesk (installed as /etc/kernel/install.d/99-multiboot-symlinks.install by
+# scripts/fedora-install.sh). Master GRUB on the SanDisk ESP cannot read Fedora's BLS entries, so it boots fixed paths:
+# keep /boot/vmlinuz + /boot/initramfs.img pointing at the newest installed kernel and /boot/vmlinuz.old +
+# /boot/initramfs.img.old at the previous one (like Debian's and Ubuntu's own symlinks). Runs last, after
+# 20-grub.install (kernel to /boot/vmlinuz-VER) and dracut (/boot/initramfs-VER.img).
+case "$1" in add|remove) ;; *) exit 0 ;; esac
+cd /boot || exit 0
+# shellcheck disable=SC2046
+set -- $(for k in vmlinuz-*; do
+  [ -f "$k" ] || continue
+  v=${k#vmlinuz-}
+  case "$v" in *rescue*) continue ;; esac
+  echo "$v"
+done | sort -rV)
+[ $# -ge 1 ] || exit 0
+new=$1 old=${2:-$1}
+link() {  # target name
+  if [ -e "$1" ]; then ln -sfn "$1" "$2.tmp" && mv -Tf "$2.tmp" "$2"; fi
+}
+link "vmlinuz-$new" vmlinuz
+link "initramfs-$new.img" initramfs.img
+link "vmlinuz-$old" vmlinuz.old
+link "initramfs-$old.img" initramfs.img.old
+exit 0

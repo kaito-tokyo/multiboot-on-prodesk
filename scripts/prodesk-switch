@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Mac side: switch the ProDesk to another OS over SSH, whichever OS it is running now.
+#   prodesk-switch <menu id>|windows|status
+#     menu ids: ubuntu, ubuntu-old, ubuntu-grub, trixie, trixie-old, forky, forky-old, fedora, fedora-old, arch, arch-lts
+# Used by the macOS Shortcut "ProDesk OS 切り替え" (built by scripts/make-prodesk-shortcut.sh).
+#
+# Finds the running OS (scripts/prodesk-ssh.sh), then:
+#   Linux:   sudo -n /usr/local/sbin/prodesk-reboot <target> --force   (NOPASSWD rule 20-/zz_prodesk-reboot)
+#   Windows: prodesk-reboot.ps1 <target> from the Syncthing folder (an admin's SSH session is already elevated)
+# The reboot drops the SSH connection; that is expected.
+set -uo pipefail
+. "$(dirname "$0")/prodesk-ssh.sh"
+
+IDS='ubuntu ubuntu-old ubuntu-grub trixie trixie-old forky forky-old fedora fedora-old arch arch-lts'
+
+target=${1:-}
+case " $IDS windows status " in *" $target "*) [ -n "$target" ] ;; *) false ;; esac \
+  || { sed -n '3,4s/^# \{0,1\}//p' "$0"; exit 2; }
+
+prodesk_find || exit 1
+
+if [ "$PRODESK_OS" = windows ]; then
+  [ "$target" = windows ] && { echo "すでに Windows です"; exit 0; }
+  out=$(prodesk_ps "& (Join-Path \$HOME '$PRODESK_WS_WIN\scripts\prodesk-reboot.ps1') $target" 2>&1); rc=$?
+else
+  opt=--force; [ "$target" = status ] && opt=
+  out=$(prodesk_ssh "sudo -n /usr/local/sbin/prodesk-reboot $target $opt" 2>&1); rc=$?
+fi
+printf '%s\n' "$out"
+# The reboot may cut the connection before ssh exits cleanly: success is the script's own "rebooting into".
+if [ $rc = 0 ] || grep -q '^rebooting into' <<<"$out"; then
+  [ "$target" = status ] || echo "→ $target に切り替えます"
+  exit 0
+fi
+echo "失敗しました（ssh の終了コード $rc）"
+exit 1

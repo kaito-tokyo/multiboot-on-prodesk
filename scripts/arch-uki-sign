@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# mkinitcpio post hook, installed on Arch as /etc/initcpio/post/uki-sign by scripts/arch-install.sh.
+# mkinitcpio calls it with: $1 kernel, $2 initramfs, $3 UKI (empty if no UKI was built).
+# Signs the unsigned UKI from /var/lib/uki-staging with the TPM-resident MOK key, checks it (signer, .sbat, every
+# section on a SectionAlignment boundary: the HP firmware stops on unaligned sections), and only then replaces
+# \EFI\arch\<name> on the ESP. On any failure the UKI already on the ESP is left as it was.
+set -euo pipefail
+
+uki=${3:-}
+[ -n "$uki" ] || exit 0
+case "$uki" in /var/lib/uki-staging/*.efi) ;; *) echo "uki-sign: unexpected UKI path $uki" >&2; exit 1;; esac
+KEY=/etc/kernel/secureboot/mok-tpm.key
+CRT=/etc/kernel/secureboot/mok-tpm.crt
+DEST=/efi/EFI/arch
+[ -f /efi/EFI/BOOT/BOOTX64.EFI ] || { echo "uki-sign: the SanDisk ESP is not at /efi" >&2; exit 1; }
+
+tmp=$(mktemp "$uki.signed.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+/usr/lib/systemd/systemd-sbsign sign --private-key-source=provider:tpm2 --private-key="$KEY" \
+  --certificate="$CRT" --output="$tmp" "$uki"
+sbverify --cert "$CRT" "$tmp" >/dev/null || { echo "uki-sign: signature check failed" >&2; exit 1; }
+objdump -h "$tmp" | grep -q ' \.sbat ' || { echo "uki-sign: no .sbat section" >&2; exit 1; }
+sa=$(( 0x$(objdump -p "$tmp" | awk '/^SectionAlignment/{print $2}') ))
+while read -r _ name _ vma _; do
+  (( 0x$vma % sa == 0 )) || { echo "uki-sign: section $name at 0x$vma not aligned to $sa" >&2; exit 1; }
+done < <(objdump -h "$tmp" | grep -E '^ +[0-9]+ ')
+
+name=$(basename "$uki")
+mkdir -p "$DEST"
+cp "$tmp" "$DEST/$name.new"; sync
+mv "$DEST/$name.new" "$DEST/$name"; sync
+echo "uki-sign: $DEST/$name signed ($(sha256sum "$DEST/$name" | cut -c1-16)…)"
