@@ -10,7 +10,7 @@ set -euo pipefail
 
 WS=$(cd "$(dirname "$0")/.." && pwd)
 SRC=$WS/scripts/prodesk-reboot
-VG=vg_multiboot
+VG=${MULTIBOOT_VG:-vg_multiboot}
 LVS=(ubuntu trixie forky arch fedora)
 DST=usr/local/sbin/prodesk-reboot
 MNT=/run/prodesk-deploy

@@ -10,13 +10,17 @@
     info.txt  disk size / sector size / partition offsets
 
   Run in an elevated PowerShell 7:
-    & "$HOME\Syncthing\Workspaces\multiboot-on-prodesk\scripts\dump-disk-meta.ps1"
+    .\scripts\dump-disk-meta.ps1 -DiskNumber <number>
 #>
-param([int]$DiskNumber = 1)
+param(
+    [Parameter(Mandatory = $true)][int]$DiskNumber,
+    [string]$DiskFriendlyName = 'SanDisk Extreme SSD',
+    [string]$OutputDir = "$HOME\multiboot-build\verify"
+)
 $ErrorActionPreference = 'Stop'
 $d = Get-Disk -Number $DiskNumber
-if ($d.FriendlyName -ne 'SanDisk Extreme SSD' -or $d.BusType -ne 'USB') { throw "Disk $DiskNumber is not the SanDisk." }
-$out = "$HOME\multiboot-build\verify"
+if ($d.FriendlyName -ne $DiskFriendlyName -or $d.BusType -ne 'USB') { throw "Disk $DiskNumber is not the expected USB disk '$DiskFriendlyName'." }
+$out = $OutputDir
 New-Item -ItemType Directory -Force $out | Out-Null
 $ss = [int64]$d.LogicalSectorSize
 $size = [int64]$d.Size

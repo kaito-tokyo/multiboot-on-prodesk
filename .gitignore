@@ -1,5 +1,6 @@
 .DS_Store
 __pycache__/
+autoinstall/ubuntu-autoinstall.local.yaml
 
 # Private keys never belong here (the MOK keys live in a YubiKey, a TPM, or encrypted off-repo).
 *.key

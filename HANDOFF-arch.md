@@ -42,7 +42,7 @@ sudo tpm2_getcap handles-persistent
 sudo tpm2_getcap properties-variable | grep -iE 'ownerAuthSet|endorsementAuthSet'
 ```
 
-- `vgs`: VFree が 150 GB 以上あること(LOG.md 時点で約 716 GB)。
+- `vgs`: 対象 VG に 150 GB 以上の空きがあること。
 - `handles-persistent`: `0x81000001`(Windows などが作る SRK)があるかを確認する。
 - `ownerAuthSet`: **1 の場合**、tpm2-openssl の既定(owner 階層にその場で primary key を作る)は owner の認証値が必要になり、
   失敗する。そのときは親を既存の SRK(`0x81000001`)にする(5 節の `parent` オプション)。どちらになるかで 5 節のコマンドが変わる。
@@ -50,7 +50,8 @@ sudo tpm2_getcap properties-variable | grep -iE 'ownerAuthSet|endorsementAuthSet
 ## 4. インストール(Ubuntu から、root で実行)
 
 スクリプト化済み: `scripts/arch-install.sh`(手順ごとに `lv` `base` `config` `secureboot` `uki` `umount`)と、post hook の
-`scripts/arch-uki-sign`。設定値: ユーザー `umireon`、ホスト名 `prodesk-arch`、`LANG=en_US.UTF-8`(ja_JP.UTF-8 も生成)、
+`scripts/arch-uki-sign`。ユーザー名とホスト名の設定例は [README.md](README.md) を参照。
+`LANG=en_US.UTF-8`(ja_JP.UTF-8 も生成)、
 キーボードは JIS(コンソール `jp106`、X11/Wayland `jp`/`jp106`)、RTC は UTC(Ubuntu と同じ)、NetworkManager、
 root はロックして wheel + sudo。デスクトップ(KDE Plasma)は初回起動の後に入れる。
 `/efi` は `noauto,x-systemd.automount,umask=0077`(使うときだけマウントされる)。

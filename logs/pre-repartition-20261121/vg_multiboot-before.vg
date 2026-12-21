@@ -3,13 +3,13 @@
 contents = "Text Format Volume Group"
 version = 1
 
-description = "vgcfgbackup -f /home/ubuntu/work/multiboot-on-prodesk/logs/pre-repartition-20261121/vg_multiboot-before.vg vg_multiboot"
+description = "vgcfgbackup (historical example)"
 
 creation_host = "ubuntu"	# Linux ubuntu 7.0.0-30-generic #30-Ubuntu SMP PREEMPT_DYNAMIC Fri Jul 31 18:22:54 UTC 2026 x86_64
 creation_time = 1795231752	# Sat Nov 21 03:29:12 2026
 
 vg_multiboot {
-	id = "RM0PaH-Xea9-xcaI-DXQs-8xBj-C37L-Fut6Zx"
+	id = "<lvm-id>"
 	seqno = 5
 	format = "lvm2"			# informational
 	status = ["RESIZEABLE", "READ", "WRITE"]
@@ -22,7 +22,7 @@ vg_multiboot {
 	physical_volumes {
 
 		pv0 {
-			id = "mDBHea-uRKw-POjK-K0zP-YI5C-ADta-0NTvAc"
+			id = "<lvm-id>"
 			device = "/dev/sda2"	# Hint only
 
 			status = ["ALLOCATABLE"]
@@ -36,7 +36,7 @@ vg_multiboot {
 	logical_volumes {
 
 		ubuntu {
-			id = "8h0GjI-46UN-LGLa-01jj-QwDL-2EwJ-XJXcO1"
+			id = "<lvm-id>"
 			status = ["READ", "WRITE", "VISIBLE"]
 			flags = []
 			creation_time = 1795217003	# 2026-11-20 23:23:23 +0000
@@ -57,7 +57,7 @@ vg_multiboot {
 		}
 
 		debian {
-			id = "jFOqBj-Sfvn-LqrO-mTDR-Gt5t-iFd8-Yfcciu"
+			id = "<lvm-id>"
 			status = ["READ", "WRITE", "VISIBLE"]
 			flags = []
 			creation_time = 1795217009	# 2026-11-20 23:23:29 +0000
@@ -78,7 +78,7 @@ vg_multiboot {
 		}
 
 		arch {
-			id = "5ADsBx-LqVP-oMgF-Gyac-9IL4-d8NQ-5Qh49s"
+			id = "<lvm-id>"
 			status = ["READ", "WRITE", "VISIBLE"]
 			flags = []
 			creation_time = 1795217017	# 2026-11-20 23:23:37 +0000
@@ -99,7 +99,7 @@ vg_multiboot {
 		}
 
 		fedora {
-			id = "jopzgx-StKn-vIGQ-NTgz-dvJh-0p5N-GxXEhj"
+			id = "<lvm-id>"
 			status = ["READ", "WRITE", "VISIBLE"]
 			flags = []
 			creation_time = 1795217027	# 2026-11-20 23:23:47 +0000

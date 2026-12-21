@@ -17,8 +17,8 @@
 #   The file is written whole (1024-byte GRUB environment block) via a temporary file and rename.
 set -euo pipefail
 
-SANDISK_DESC='SanDisk Extreme SSD'
-WINDOWS_DESC='Windows Boot Manager'
+SANDISK_DESC=${MULTIBOOT_USB_BOOT_DESCRIPTION:-SanDisk Extreme SSD}
+WINDOWS_DESC=${MULTIBOOT_WINDOWS_BOOT_DESCRIPTION:-Windows Boot Manager}
 ENV_REL=EFI/debian/grubenv
 CFG_REL=EFI/debian/grub.cfg
 CFG_MARK='# Multiboot menu of the SanDisk ESP.'
@@ -34,7 +34,8 @@ command -v efibootmgr >/dev/null || { echo "efibootmgr is not installed"; exit 1
 
 # The SanDisk ESP: /boot/efi (Ubuntu) or /efi (Arch, automount: reading it mounts it).
 ESP=
-for d in ${ESP_DIR:-} /boot/efi /efi; do
+for d in "${ESP_DIR:-}" /boot/efi /efi; do
+  [ -n "$d" ] || continue
   if [ -f "$d/$CFG_REL" ] && [ "$(head -1 "$d/$CFG_REL")" = "$CFG_MARK" ] \
      && [ "$(stat -f -c %T "$d/$CFG_REL")" = msdos ]; then ESP=$d; break; fi  # FAT; findmnt -T lists autofs too
 done

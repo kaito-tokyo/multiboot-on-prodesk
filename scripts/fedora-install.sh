@@ -7,7 +7,7 @@
 #   sudo bash scripts/fedora-install.sh lv       create LV fedora (150G) + ext4                 (once)
 #   sudo bash scripts/fedora-install.sh base     Workstation + kernel + tools, in the container
 #   sudo bash scripts/fedora-install.sh initrd   (only for a base made before 2026-11-22 23:00) hostonly, no rescue
-#   sudo bash scripts/fedora-install.sh config   fstab, locale, JIS keyboard, user umireon (asks for a password), SSH,
+#   sudo bash scripts/fedora-install.sh config   fstab, locale, keyboard, local user, SSH,
 #                                                sudo rules, Syncthing, prodesk-reboot
 #   sudo bash scripts/fedora-install.sh umount   unmount (also: "mount")
 # Writes only the new LV. The ESP is never mounted inside; grub2-efi*, grub2-pc*, shim*, systemd-boot* are excluded
@@ -16,12 +16,12 @@ set -euo pipefail
 
 WS=$(cd "$(dirname "$0")/.." && pwd)
 U=${SUDO_USER:?run with sudo from your user}
-VG=vg_multiboot LV=fedora SIZE=150G
+VG=${MULTIBOOT_VG:-vg_multiboot} LV=fedora SIZE=150G
 DEV=/dev/$VG/$LV
 M=/var/tmp/fedora
 RELEASE=45
 IMAGE=registry.fedoraproject.org/fedora:$RELEASE
-USERNAME=umireon HOST=prodesk-fedora
+USERNAME=${MULTIBOOT_USERNAME:-$U} HOST=${MULTIBOOT_HOSTNAME:-prodesk-fedora}
 EXCLUDE='grub2-efi*,grub2-pc*,shim*,systemd-boot*,dracut-config-rescue'
 MODS=(xhci_pci xhci_hcd uas usb_storage sd_mod dm_mod ext4)
 PKGS=(@workstation-product-environment kernel lvm2 openssh-server efibootmgr mokutil sbsigntools

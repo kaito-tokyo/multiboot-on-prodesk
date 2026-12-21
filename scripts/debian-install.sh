@@ -5,7 +5,7 @@
 # order, and check its output before the next one:
 #   sudo bash scripts/debian-install.sh trixie lv       create LV trixie (100G) + ext4            (once)
 #   sudo bash scripts/debian-install.sh trixie base      mmdebstrap: base system, kernel, firmware, SSH
-#   sudo bash scripts/debian-install.sh trixie config    fstab, locale, JIS keyboard, user umireon (asks for a password)
+#   sudo bash scripts/debian-install.sh trixie config    fstab, locale, keyboard, local user
 #   sudo bash scripts/debian-install.sh trixie desktop   KDE Plasma, Japanese input and fonts, Syncthing
 #   sudo bash scripts/debian-install.sh trixie umount    unmount everything (also: "mount")
 # Same with forky (13/14 also work). Needs on Ubuntu: mmdebstrap, debian-archive-keyring (present).
@@ -21,10 +21,10 @@ case "${1:-}" in
   *) sed -n '2,13p' "$0"; exit 1;;
 esac
 STEP=${2:-}
-VG=vg_multiboot LV=$SUITE SIZE=100G   # LV, mount point and host named after the release
+VG=${MULTIBOOT_VG:-vg_multiboot} LV=$SUITE SIZE=100G
 DEV=/dev/$VG/$LV
 M=/var/tmp/$SUITE
-USERNAME=umireon HOST=prodesk-$SUITE
+USERNAME=${MULTIBOOT_USERNAME:-$U} HOST=${MULTIBOOT_HOSTNAME:-prodesk-$SUITE}
 MIRROR=http://deb.debian.org/debian
 KEYRING=/usr/share/keyrings/debian-archive-keyring.gpg
 COMPONENTS=main,contrib,non-free,non-free-firmware

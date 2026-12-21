@@ -1,9 +1,9 @@
 #cloud-config
 # Ubuntu 26.04.1 desktop installer (ubuntu-desktop-bootstrap) for the SanDisk multiboot disk.
 # Only "storage" is fixed here; every other section stays interactive in the GUI.
-# Use: sudo cp this file /autoinstall.yaml && sudo snap restart ubuntu-desktop-bootstrap.subiquity-server
+# Copy to ubuntu-autoinstall.local.yaml and set the disk serial, geometry and VG for your disk before use.
 #
-# Layout (LOG.md step 13):
+# Example layout:
 #   sda1 ESP 1 GiB        -> keep as is, /boot/efi, GRUB target (never format)
 #   sda2 MAINT 64 GiB     -> keep as is, not mounted
 #   sda3 LVM, vg_multiboot -> keep VG, create LV "ubuntu" 150G ext4 for /
@@ -27,7 +27,7 @@ autoinstall:
     config:
       - type: disk
         id: disk-sandisk
-        serial: SanDisk_Extreme_Portable_SSD_XXXXXXXXXXXX   # replace with your disk (ls /dev/disk/by-id)
+        serial: 'REPLACE_WITH_INSTALLER_DISK_SERIAL'
         ptable: gpt
         preserve: true
       - type: partition

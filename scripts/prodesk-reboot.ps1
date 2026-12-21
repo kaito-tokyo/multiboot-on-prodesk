@@ -15,9 +15,13 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Target,
-    [switch]$NoReboot
+    [switch]$NoReboot,
+    [string]$DiskNamePattern = $env:MULTIBOOT_USB_DISK_PATTERN,
+    [string]$BootDescription = $env:MULTIBOOT_USB_BOOT_DESCRIPTION
 )
 $ErrorActionPreference = 'Stop'
+if (-not $DiskNamePattern) { $DiskNamePattern = '*SanDisk*' }
+if (-not $BootDescription) { $BootDescription = 'SanDisk Extreme SSD' }
 
 $Ids = 'ubuntu', 'ubuntu-old', 'ubuntu-grub', 'trixie', 'trixie-old', 'forky', 'forky-old', 'fedora', 'fedora-old', 'arch', 'arch-lts', 'ubuntu-verify', 'trixie-verify', 'forky-verify', 'fedora-verify', 'arch-verify'
 if ($Target -notin ($Ids + 'sandisk', 'status')) {
@@ -40,7 +44,7 @@ function Test-MultibootEsp([string]$root) {
 }
 function Get-SanDiskEsp {
     $found = @()
-    foreach ($disk in Get-Disk | Where-Object { $_.FriendlyName -like '*SanDisk*' }) {
+    foreach ($disk in Get-Disk | Where-Object { $_.FriendlyName -like $DiskNamePattern }) {
         foreach ($p in Get-Partition -DiskNumber $disk.Number | Where-Object { $_.GptType -eq $EspType }) {
             $vol = $p.AccessPaths | Where-Object { $_ -like '\\?\Volume{*}\' } | Select-Object -First 1
             if ($vol -and (Test-MultibootEsp $vol)) { $found += $vol; continue }
@@ -67,9 +71,9 @@ function Get-SanDiskBootId {
     if ($LASTEXITCODE -ne 0) { throw 'bcdedit /enum firmware failed' }
     $ids = @()
     foreach ($block in $text -split "`n\s*`n") {
-        if ($block -match 'SanDisk Extreme SSD' -and $block -match '(\{[0-9a-fA-F-]{36}\})') { $ids += $Matches[1] }
+        if ($block -match [regex]::Escape($BootDescription) -and $block -match '(\{[0-9a-fA-F-]{36}\})') { $ids += $Matches[1] }
     }
-    if ($ids.Count -ne 1) { throw "need exactly one firmware entry 'SanDisk Extreme SSD*', found $($ids.Count)" }
+    if ($ids.Count -ne 1) { throw "need exactly one firmware entry matching '$BootDescription', found $($ids.Count)" }
     $ids[0]
 }
 
