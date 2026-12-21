@@ -15,6 +15,7 @@
 set -euo pipefail
 
 WS=$(cd "$(dirname "$0")/.." && pwd)
+source "$WS/scripts/installer-target.sh"
 U=${SUDO_USER:?run with sudo from your user}
 VG=${MULTIBOOT_VG:-vg_multiboot} LV=fedora SIZE=150G
 DEV=/dev/$VG/$LV
@@ -31,7 +32,7 @@ PKGS=(@workstation-product-environment kernel lvm2 openssh-server efibootmgr mok
 
 mount_all() {
   lvs "$VG/$LV" >/dev/null 2>&1 || { echo "no LV $VG/$LV: run the lv step"; exit 1; }
-  mkdir -p "$M"; mountpoint -q "$M" || mount "$DEV" "$M"
+  mount_target
   [ -d "$M/etc" ] || return 0
   mkdir -p "$M/dev" "$M/proc" "$M/sys"
   mountpoint -q "$M/dev"  || { mount --rbind /dev "$M/dev"; mount --make-rslave "$M/dev"; }
@@ -43,6 +44,7 @@ chroot_pids() {
   for p in /proc/[0-9]*; do r=$(readlink "$p/root" 2>/dev/null) || continue; [ "$r" = "$M" ] && echo "${p#/proc/}"; done; true
 }
 umount_all() {
+  if mountpoint -q "$M"; then verify_target_mount; fi
   local pids; pids=$(chroot_pids)
   [ -z "$pids" ] || { echo "processes still run inside $M:"; ps -o pid,etime,args -p "${pids//$'\n'/,}"; exit 1; }
   mountpoint -q "$M" && umount -R "$M"; true
@@ -71,7 +73,7 @@ step_lv() {
 
 step_base() {
   command -v docker >/dev/null || { echo "docker is needed"; exit 1; }
-  mkdir -p "$M"; mountpoint -q "$M" || mount "$DEV" "$M"
+  mount_target
   [ -z "$(find "$M" -mindepth 1 -maxdepth 1 ! -name lost+found -print -quit)" ] || { echo "$M is not empty"; exit 1; }
   # Prepared before any package: no boot loader (and no 243 MB rescue initrd), kernel-install only into /boot, the
   # dracut settings, the symlink plugin, a machine id (Fedora's 20-grub.install skips kernels without one).
@@ -131,19 +133,20 @@ EOF
   printf 'Section "InputClass"\n        Identifier "system-keyboard"\n        MatchIsKeyboard "on"\n        Option "XkbLayout" "jp"\n        Option "XkbModel" "jp106"\nEndSection\n' \
     > "$M/etc/X11/xorg.conf.d/00-keyboard.conf"
   in_fed id -u "$USERNAME" >/dev/null 2>&1 || in_fed useradd -m -G wheel "$USERNAME"
+  read_target_account in_fed
   echo "== password for $USERNAME on Fedora"
   in_fed passwd "$USERNAME"
   in_fed passwd -l root
-  install -d -m 700 -o 1000 -g 1000 "$M/home/$USERNAME/.ssh"
-  cat "$(getent passwd "$U" | cut -d: -f6)/.ssh/authorized_keys" > "$M/home/$USERNAME/.ssh/authorized_keys"
-  chown 1000:1000 "$M/home/$USERNAME/.ssh/authorized_keys"; chmod 600 "$M/home/$USERNAME/.ssh/authorized_keys"
+  install -d -m 700 -o "$TARGET_UID" -g "$TARGET_GID" "$TARGET_HOME/.ssh"
+  install -m 600 -o "$TARGET_UID" -g "$TARGET_GID" \
+    "$(getent passwd "$U" | cut -d: -f6)/.ssh/authorized_keys" "$TARGET_HOME/.ssh/authorized_keys"
   printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' \
     > "$M/etc/ssh/sshd_config.d/10-hardening.conf"
   install -m 755 "$WS/scripts/prodesk-reboot" "$M/usr/local/sbin/prodesk-reboot"
   # Fedora's sudo secure_path has no /usr/local: an alias (as on Debian) + password-free prodesk-reboot.
-  grep -q 'alias prodesk-reboot=' "$M/home/$USERNAME/.bashrc" 2>/dev/null \
-    || echo "alias prodesk-reboot='sudo /usr/local/sbin/prodesk-reboot'" >> "$M/home/$USERNAME/.bashrc"
-  chown 1000:1000 "$M/home/$USERNAME/.bashrc"
+  grep -q 'alias prodesk-reboot=' "$TARGET_HOME/.bashrc" 2>/dev/null \
+    || echo "alias prodesk-reboot='sudo /usr/local/sbin/prodesk-reboot'" >> "$TARGET_HOME/.bashrc"
+  chown "$TARGET_UID:$TARGET_GID" "$TARGET_HOME/.bashrc"
   printf '%s\n' '# multiboot-on-prodesk: switch the OS unattended (e.g. over SSH)' \
     "$USERNAME ALL=(root) NOPASSWD: /usr/local/sbin/prodesk-reboot" > "$M/etc/sudoers.d/zz_prodesk-reboot"
   chmod 440 "$M/etc/sudoers.d/zz_prodesk-reboot"
@@ -152,11 +155,11 @@ EOF
   in_fed systemctl enable sshd.service
   in_fed systemctl set-default graphical.target
   mkdir -p "$M/var/lib/systemd/linger"; touch "$M/var/lib/systemd/linger/$USERNAME"
-  install -d -o 1000 -g 1000 "$M/home/$USERNAME/.config" "$M/home/$USERNAME/.config/systemd" \
-    "$M/home/$USERNAME/.config/systemd/user" "$M/home/$USERNAME/.config/systemd/user/default.target.wants"
-  ln -sfn /usr/lib/systemd/user/syncthing.service \
-    "$M/home/$USERNAME/.config/systemd/user/default.target.wants/syncthing.service"
-  chown -h 1000:1000 "$M/home/$USERNAME/.config/systemd/user/default.target.wants/syncthing.service"
+  local wants=$TARGET_HOME/.config/systemd/user/default.target.wants
+  install -d -o "$TARGET_UID" -g "$TARGET_GID" "$TARGET_HOME/.config" "$TARGET_HOME/.config/systemd" \
+    "$TARGET_HOME/.config/systemd/user" "$wants"
+  ln -sfn /usr/lib/systemd/user/syncthing.service "$wants/syncthing.service"
+  chown -h "$TARGET_UID:$TARGET_GID" "$wants/syncthing.service"
   # SELinux labels now, with Fedora's own setfiles and policy (as image builders do): a root file system without labels
   # boots in enforcing mode with systemd running in the wrong domain ("Unable to fix SELinux security context ...:
   # Permission denied") and .autorelabel never gets a chance. Ubuntu has no SELinux LSM, so the xattrs are just written.

@@ -14,6 +14,7 @@
 set -euo pipefail
 
 WS=$(cd "$(dirname "$0")/.." && pwd)
+source "$WS/scripts/installer-target.sh"
 U=${SUDO_USER:?run with sudo from your user}
 case "${1:-}" in
   13|trixie) N=13 SUITE=trixie SECURITY=1 ;;   # + trixie-updates, trixie-security
@@ -37,7 +38,7 @@ DESKTOP_PKGS=(task-kde-desktop sddm fcitx5 fcitx5-mozc kde-config-fcitx5 fonts-n
 
 mount_all() {
   lvs "$VG/$LV" >/dev/null 2>&1 || { echo "no LV $VG/$LV: run the lv step"; exit 1; }
-  mkdir -p "$M"; mountpoint -q "$M" || mount "$DEV" "$M"
+  mount_target
   [ -d "$M/etc" ] || return 0                        # before base: only the empty file system
   # /dev as one recursive bind, slave so that unmounting it never touches the host's /dev (umount -R works).
   mountpoint -q "$M/dev"  || { mount --rbind /dev "$M/dev"; mount --make-rslave "$M/dev"; }
@@ -58,6 +59,7 @@ chroot_pids() {  # processes whose root is the new system
   done; true
 }
 umount_all() {
+  if mountpoint -q "$M"; then verify_target_mount; fi
   local pids
   pids=$(chroot_pids)
   [ -z "$pids" ] || { echo "processes still run inside $M (stop them first):"; ps -o pid,etime,args -p "${pids//$'\n'/,}"; exit 1; }
@@ -120,22 +122,23 @@ XKBOPTIONS=""
 BACKSPACE="guess"
 EOF
   in_deb id -u "$USERNAME" >/dev/null 2>&1 || in_deb useradd -m -s /bin/bash -G sudo "$USERNAME"
+  read_target_account in_deb
   echo "== password for $USERNAME on Debian $N"
   in_deb passwd "$USERNAME"
   in_deb passwd -l root
   # Mac's keys, as on the other systems (password login over SSH stays off).
-  install -d -m 700 -o 1000 -g 1000 "$M/home/$USERNAME/.ssh"
-  cat "$(getent passwd "$U" | cut -d: -f6)/.ssh/authorized_keys" > "$M/home/$USERNAME/.ssh/authorized_keys"
-  chown 1000:1000 "$M/home/$USERNAME/.ssh/authorized_keys"; chmod 600 "$M/home/$USERNAME/.ssh/authorized_keys"
+  install -d -m 700 -o "$TARGET_UID" -g "$TARGET_GID" "$TARGET_HOME/.ssh"
+  install -m 600 -o "$TARGET_UID" -g "$TARGET_GID" \
+    "$(getent passwd "$U" | cut -d: -f6)/.ssh/authorized_keys" "$TARGET_HOME/.ssh/authorized_keys"
   printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' \
     > "$M/etc/ssh/sshd_config.d/10-hardening.conf"
   in_deb systemctl enable ssh.service NetworkManager.service systemd-timesyncd.service fstrim.timer
   install -m 755 "$WS/scripts/prodesk-reboot" "$M/usr/local/sbin/prodesk-reboot"
   # Debian's sudo keeps secure_path=/usr/sbin:/usr/bin:/sbin:/bin (no /usr/local): call prodesk-reboot through an
   # alias instead of widening secure_path.
-  grep -q 'alias prodesk-reboot=' "$M/home/$USERNAME/.bashrc" 2>/dev/null \
-    || echo "alias prodesk-reboot='sudo /usr/local/sbin/prodesk-reboot'" >> "$M/home/$USERNAME/.bashrc"
-  chown 1000:1000 "$M/home/$USERNAME/.bashrc"
+  grep -q 'alias prodesk-reboot=' "$TARGET_HOME/.bashrc" 2>/dev/null \
+    || echo "alias prodesk-reboot='sudo /usr/local/sbin/prodesk-reboot'" >> "$TARGET_HOME/.bashrc"
+  chown "$TARGET_UID:$TARGET_GID" "$TARGET_HOME/.bashrc"
   # Debian 14's sudoers says the "%sudo ALL" rule may become optional (Bug#1136732) and asks to keep it here.
   printf '%s\n' '# multiboot-on-prodesk: keep the sudo group working (Debian Bug#1136732)' '%sudo ALL=(ALL:ALL) ALL' \
     > "$M/etc/sudoers.d/zz_group_sudo"
@@ -154,15 +157,17 @@ EOF
 
 step_desktop() {
   mount_all
+  read_target_account in_deb
   in_deb apt-get update
   in_deb apt-get -y install "${DESKTOP_PKGS[@]}"
   in_deb systemctl set-default graphical.target
   in_deb loginctl enable-linger "$USERNAME" 2>/dev/null \
     || { mkdir -p "$M/var/lib/systemd/linger"; touch "$M/var/lib/systemd/linger/$USERNAME"; }
-  install -d -o 1000 -g 1000 "$M/home/$USERNAME/.config" "$M/home/$USERNAME/.config/systemd" \
-    "$M/home/$USERNAME/.config/systemd/user" "$M/home/$USERNAME/.config/systemd/user/default.target.wants"
-  ln -sf /usr/lib/systemd/user/syncthing.service "$M/home/$USERNAME/.config/systemd/user/default.target.wants/syncthing.service"
-  chown -h 1000:1000 "$M/home/$USERNAME/.config/systemd/user/default.target.wants/syncthing.service"
+  local wants=$TARGET_HOME/.config/systemd/user/default.target.wants
+  install -d -o "$TARGET_UID" -g "$TARGET_GID" "$TARGET_HOME/.config" "$TARGET_HOME/.config/systemd" \
+    "$TARGET_HOME/.config/systemd/user" "$wants"
+  ln -sf /usr/lib/systemd/user/syncthing.service "$wants/syncthing.service"
+  chown -h "$TARGET_UID:$TARGET_GID" "$wants/syncthing.service"
   in_deb dpkg -l | grep -E '^ii +(grub|shim|systemd-boot)' && { echo "a boot loader package got installed!"; exit 1; }
   echo "desktop OK"
 }

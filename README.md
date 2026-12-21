@@ -108,6 +108,8 @@ sudo bash scripts/deploy-esp.sh "$HOME/multiboot-build/esp-out/tree"
 Deployment updates the local baseline and writes rollback copies under `~/multiboot-build/logs`.
 Use `MULTIBOOT_MANIFEST`, `MULTIBOOT_LOG_DIR`, and `ESP_DIR` to override those paths. Keep the old
 baseline until deployment succeeds. The rendered GRUB config and its new manifest travel together.
+If saving the local baseline fails after the ESP is updated, rerun with the same build. Deployment verifies
+the installed files against that build before restoring the local baseline.
 
 For a **new or deliberately reprovisioned disk**, the Windows writer erases the selected disk.
 In an elevated PowerShell, use `Get-Disk` to confirm the disk number, model and size. Pass the SHA-256

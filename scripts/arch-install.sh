@@ -12,6 +12,7 @@
 set -euo pipefail
 
 WS=$(cd "$(dirname "$0")/.." && pwd)
+source "$WS/scripts/installer-target.sh"
 U=${SUDO_USER:?run with sudo from your user}
 V=2026.11.01
 TARBALL=${MULTIBOOT_ARCH_TARBALL:-$(getent passwd "$U" | cut -d: -f6)/multiboot-build/arch/archlinux-bootstrap-$V-x86_64.tar.zst}
@@ -30,10 +31,11 @@ mountpoint -q "$ESP" && [ "$(findmnt -no LABEL "$ESP")" = ESP ] || { echo "$ESP 
 mount_all() {
   [ -d "$R" ] || { echo "no bootstrap env in $R: run the base step"; exit 1; }
   mountpoint -q "$R" || mount --bind "$R" "$R"           # arch-chroot wants its root to be a mount point
-  mkdir -p "$M"; mountpoint -q "$M" || mount "$DEV" "$M"
+  mount_target
   mkdir -p "$M/efi"; mountpoint -q "$M/efi" || mount --bind "$ESP" "$M/efi"
 }
 umount_all() {
+  if mountpoint -q "$M"; then verify_target_mount; fi
   for p in "$M/efi" "$M" "$R"; do mountpoint -q "$p" && umount "$p"; done; true
 }
 in_boot() { "$R/bin/arch-chroot" "$R" "$@"; }            # the bootstrap environment
