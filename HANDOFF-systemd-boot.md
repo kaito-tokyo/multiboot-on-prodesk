@@ -6,7 +6,7 @@
 > 残りは 6 節(SanDisk への再書き込み)と 7 節(実機での初回起動)。
 
 対象: `multiboot-on-prodesk` を Windows / WSL 側で作業する人(またはエージェント)。
-前提として `LOG.md` を先に読むこと。この文書は LOG.md の「Next steps 2」以降を置き換える。
+この文書は systemd-boot を検証していた時点の記録。現在の構成と設定方法は [README.md](README.md) を参照。
 この文書を書いた時点では、`scripts/` と `esp/` のファイルはまだ一切変更していない。
 
 ## 1. 何が起きたか
@@ -195,5 +195,4 @@ Hyper-V の確認 2 が通らなかった場合は、5 節の代替に従う。
 ## 10. 片付け
 
 前回パッチ案として出した「rEFInd の `.sbat` の位置を直す objcopy の手順」は、この方針では不要なので適用しない。
-LOG.md の「Cleanup when finished」は今のまま有効。
-LOG.md の「Known cosmetic issue」(rEFInd のツールアイコンが二重に出る件)は、rEFInd を外すことで解消する。
+rEFInd のツールアイコンが二重に出る問題は、rEFInd を外すことで解消する。

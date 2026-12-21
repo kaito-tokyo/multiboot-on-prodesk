@@ -16,14 +16,10 @@ Boot chain (Secure Boot ON):
 
 MOK certificates in \mok (enroll with the "MokManager" menu entry -> Enroll key from disk):
   microsoft-uefi-ca-2023.cer    lets shims signed only by Microsoft UEFI CA 2023 start
-  multiboot-mok-yubikey.cer     "ProDesk multiboot MOK (YubiKey)", SHA1 C1:36:D1...A2:60;
-                                key in YubiKey PIV slot 82, signs Arch's UKIs
-  (Both are enrolled as of 2026-11-22. The old software key "ProDesk multiboot MOK"
-   was removed from MokList and must not be enrolled again.)
-  Also enrolled (from the workspace, not on this ESP): Canonical Ltd. Master Certificate
-  Authority, SHA1 76:A0:92...D2:E0, for Ubuntu's kernels; and the TPM MOK for Arch's UKIs.
-  mokutil skips a certificate the running chain already shows in MokListRT (Ubuntu's shim
-  shows the Canonical CA as its own): import such certificates from Arch.
+  multiboot-mok-yubikey.cer     public MOK certificate selected at build time
+  Enroll the certificates required by your installation. Direct Ubuntu and Fedora boot
+  require their kernel signing CAs to be trusted. Arch UKIs require the MOK corresponding
+  to the key that signed them. Check certificate fingerprints before enrollment.
 
 Adding a distro: add a menuentry to esp/grub/grub.cfg in the workspace and deploy it. Load
 its kernel directly (see the Ubuntu entries; the kernel's signing CA must be trusted by

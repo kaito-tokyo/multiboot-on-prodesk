@@ -3,23 +3,24 @@
 # sudo, in order, and check its output before the next one:
 #   sudo bash scripts/arch-install.sh lv          create LV arch (150G) + ext4            (once)
 #   sudo bash scripts/arch-install.sh base        bootstrap env + pacstrap into the LV
-#   sudo bash scripts/arch-install.sh config      fstab, locale, JIS keyboard, user umireon (asks for a password), services
+#   sudo bash scripts/arch-install.sh config      fstab, locale, keyboard, local user, services
 #   sudo bash scripts/arch-install.sh secureboot  TPM-resident MOK key + certificate      (once; then mokutil --import)
-#   sudo bash scripts/arch-install.sh uki         presets + post hook, build and sign both UKIs into \EFI\arch
+#   sudo bash scripts/arch-install.sh uki         presets + post hook, build and sign UKIs into \EFI\arch
 #   sudo bash scripts/arch-install.sh umount      unmount everything (also: "mount" to mount again)
 # Writes only: the new LV, /var/tmp/archboot (bootstrap env), \EFI\arch\ on the ESP (signed UKIs only), and
 # mok/tpm/ in the workspace. Never installs a boot loader, never touches \EFI\BOOT, \EFI\debian or NVRAM.
 set -euo pipefail
 
 WS=$(cd "$(dirname "$0")/.." && pwd)
+source "$WS/scripts/installer-target.sh"
 U=${SUDO_USER:?run with sudo from your user}
 V=2026.11.01
-TARBALL=$(getent passwd "$U" | cut -d: -f6)/multiboot-build/arch/archlinux-bootstrap-$V-x86_64.tar.zst
-VG=vg_multiboot LV=arch SIZE=150G
+TARBALL=${MULTIBOOT_ARCH_TARBALL:-$(getent passwd "$U" | cut -d: -f6)/multiboot-build/arch/archlinux-bootstrap-$V-x86_64.tar.zst}
+VG=${MULTIBOOT_VG:-vg_multiboot} LV=arch SIZE=150G
 DEV=/dev/$VG/$LV
 ESP=/boot/efi
 B=/var/tmp/archboot R=/var/tmp/archboot/root.x86_64 M=/var/tmp/archboot/root.x86_64/mnt
-USERNAME=umireon HOST=prodesk-arch
+USERNAME=${MULTIBOOT_USERNAME:-$U} HOST=${MULTIBOOT_HOSTNAME:-prodesk-arch}
 PKGS=(base linux linux-lts linux-firmware intel-ucode lvm2 e2fsprogs dosfstools ntfs-3g
       systemd-ukify sbsigntools binutils tpm2-tools tpm2-openssl mokutil
       networkmanager sudo vim man-db man-pages)
@@ -30,10 +31,11 @@ mountpoint -q "$ESP" && [ "$(findmnt -no LABEL "$ESP")" = ESP ] || { echo "$ESP 
 mount_all() {
   [ -d "$R" ] || { echo "no bootstrap env in $R: run the base step"; exit 1; }
   mountpoint -q "$R" || mount --bind "$R" "$R"           # arch-chroot wants its root to be a mount point
-  mkdir -p "$M"; mountpoint -q "$M" || mount "$DEV" "$M"
+  mount_target
   mkdir -p "$M/efi"; mountpoint -q "$M/efi" || mount --bind "$ESP" "$M/efi"
 }
 umount_all() {
+  if mountpoint -q "$M"; then verify_target_mount; fi
   for p in "$M/efi" "$M" "$R"; do mountpoint -q "$p" && umount "$p"; done; true
 }
 in_boot() { "$R/bin/arch-chroot" "$R" "$@"; }            # the bootstrap environment

@@ -20,8 +20,19 @@ set -euo pipefail
 WS=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-$HOME/multiboot-build/esp-out}
 POOL=$WS/inputs/debian/pool
-MOK_CER=$WS/mok/yubikey/yubikey-mok.cer
-MOK_SHA1=C1:36:D1:84:D6:75:4F:0F:7A:DB:6E:1D:28:9D:B2:41:84:6A:A2:60  # LOG.md step 18
+VG=${MULTIBOOT_VG:-vg_multiboot}
+UBUNTU_UUID=${MULTIBOOT_UBUNTU_UUID:-}
+MOK_CER=${MULTIBOOT_MOK_CER:-$WS/mok/yubikey/yubikey-mok.cer}
+MOK_SHA1=${MULTIBOOT_MOK_SHA1:-C1:36:D1:84:D6:75:4F:0F:7A:DB:6E:1D:28:9D:B2:41:84:6A:A2:60}
+
+[[ "$VG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || { echo "invalid MULTIBOOT_VG: $VG" >&2; exit 1; }
+[[ -z "$UBUNTU_UUID" || "$UBUNTU_UUID" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]] \
+  || { echo "invalid MULTIBOOT_UBUNTU_UUID: $UBUNTU_UUID" >&2; exit 1; }
+if [ -n "$UBUNTU_UUID" ]; then
+  ubuntu_root="search --no-floppy --fs-uuid --set=root $UBUNTU_UUID"
+else
+  ubuntu_root="set root=(lvm/vg_multiboot-ubuntu)"
+fi
 
 # OUT is wiped below: refuse anything that is not a dedicated directory outside the workspace.
 case "$OUT" in
@@ -64,7 +75,9 @@ mkdir -p "$T/EFI/BOOT" "$T/EFI/debian" "$T/mok" "$T/multiboot/backup-EFI-BOOT"
 cp "$SHIM" "$T/EFI/BOOT/BOOTX64.EFI"
 cp "$MM"   "$T/EFI/BOOT/mmx64.efi"
 cp "$GRUB" "$T/EFI/BOOT/grubx64.efi"   # rename only, no re-signing
-tr -d '\r' < "$WS/esp/grub/grub.cfg" > "$T/EFI/debian/grub.cfg"
+tr -d '\r' < "$WS/esp/grub/grub.cfg" |
+  sed -e "s|set root=(lvm/vg_multiboot-ubuntu)|$ubuntu_root|" \
+      -e "s|vg_multiboot-|${VG//-/--}-|g" > "$T/EFI/debian/grub.cfg"
 cp "$MOK_CER"                                         "$T/mok/multiboot-mok-yubikey.cer"
 cp "$WS/inputs/microsoft/microsoft-uefi-ca-2023.cer"  "$T/mok/microsoft-uefi-ca-2023.cer"
 # Pristine copy of the boot chain, in case a distro installer overwrites \EFI\BOOT or \EFI\debian.

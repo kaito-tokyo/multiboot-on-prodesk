@@ -10,20 +10,20 @@
 
   Boot chain in the image: Debian shim -> Debian-signed systemd-boot (\EFI\BOOT\grubx64.efi).
 
-  ALL DATA ON THE SANDISK IS DESTROYED. The script refuses to run unless disk 1 is
-  the 931.5 GB USB "SanDisk Extreme SSD" and is not a boot/system disk.
+  ALL DATA ON THE SELECTED DISK IS DESTROYED. The selected disk must be a USB disk
+  of the expected model and size, and must not be a boot/system disk.
 
   Run in an elevated PowerShell 7:
-    & "$HOME\Syncthing\Workspaces\multiboot-on-prodesk\scripts\write-esp.ps1"
+    .\scripts\write-esp.ps1 -DiskNumber <number> -ExpectedSha256 <build-image-hash>
 #>
 param(
-    [int]$DiskNumber = 1,
+    [Parameter(Mandatory = $true)][int]$DiskNumber,
     [string]$Image = "$HOME\multiboot-build\esp-out\esp.img",
-    # systemd-boot image built 2026-11-21 (rEFInd image was 5e4416fd...2413)
-    [string]$ExpectedSha256 = '9b975fe06236094689db5afae1333eeadcb90653983de16c45354a406a631f5d'
+    [Parameter(Mandatory = $true)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$ExpectedSha256,
+    [string]$DiskFriendlyName = 'SanDisk Extreme SSD',
+    [string]$LogDir = "$HOME\multiboot-build\logs"
 )
 $ErrorActionPreference = 'Stop'
-$logDir = "$HOME\Syncthing\Workspaces\multiboot-on-prodesk\logs"
 New-Item -ItemType Directory -Force $logDir | Out-Null
 Start-Transcript -Path (Join-Path $logDir ("write-esp-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))) | Out-Null
 try {
@@ -34,8 +34,8 @@ try {
 
     # --- 0. Safety checks ------------------------------------------------------
     $d = Get-Disk -Number $DiskNumber
-    $d | Format-List Number, FriendlyName, SerialNumber, BusType, Size, IsBoot, IsSystem, IsOffline, PartitionStyle
-    if ($d.FriendlyName -ne 'SanDisk Extreme SSD') { throw "Disk $DiskNumber is '$($d.FriendlyName)', not the SanDisk. Aborting." }
+    $d | Format-List Number, FriendlyName, BusType, Size, IsBoot, IsSystem, IsOffline, PartitionStyle
+    if ($d.FriendlyName -ne $DiskFriendlyName) { throw "Disk $DiskNumber is '$($d.FriendlyName)', expected '$DiskFriendlyName'. Aborting." }
     if ($d.BusType -ne 'USB') { throw "Disk $DiskNumber is not USB. Aborting." }
     if ($d.IsBoot -or $d.IsSystem) { throw "Disk $DiskNumber is a boot/system disk. Aborting." }
     if ($d.Size -lt 900GB -or $d.Size -gt 1100GB) { throw "Unexpected size $($d.Size). Aborting." }
