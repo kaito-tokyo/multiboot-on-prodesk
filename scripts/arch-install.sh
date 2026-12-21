@@ -127,14 +127,19 @@ step_uki() {
   mount_all
   [ -e "$M/etc/kernel/secureboot/mok-tpm.key" ] || { echo "run the secureboot step first"; exit 1; }
   echo "root=UUID=$(blkid -s UUID -o value "$DEV") rw" > "$M/etc/kernel/cmdline"
+  # The release verification boot (Master GRUB arch-verify): the same command line plus obr.autologin=1.
+  echo "$(cat "$M/etc/kernel/cmdline") obr.autologin=1" > "$M/etc/kernel/cmdline-verify"
   mkdir -p "$M/etc/mkinitcpio.conf.d"
   echo 'HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block lvm2 filesystems fsck)' \
     > "$M/etc/mkinitcpio.conf.d/10-multiboot.conf"
   cat > "$M/etc/mkinitcpio.d/linux.preset" <<'EOF'
 # multiboot-on-prodesk: UKI only, built unsigned into staging; /etc/initcpio/post/uki-sign signs it into \EFI\arch.
 ALL_kver="/boot/vmlinuz-linux"
-PRESETS=('default')
+PRESETS=('default' 'verify')
 default_uki="/var/lib/uki-staging/arch-linux.efi"
+# Release verification boot of obs-backgroundremoval (Master GRUB arch-verify): /etc/kernel/cmdline-verify.
+verify_uki="/var/lib/uki-staging/arch-linux-verify.efi"
+verify_options="--cmdline /etc/kernel/cmdline-verify"
 EOF
   # linux-lts: the same kind of UKI (autodetect). A no-autodetect fallback UKI was 243 MB and never booted on the HP.
   cat > "$M/etc/mkinitcpio.d/linux-lts.preset" <<'EOF'

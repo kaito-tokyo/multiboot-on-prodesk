@@ -5,7 +5,7 @@
 #   .\prodesk-reboot.ps1 sandisk           next boot: the SanDisk, Master GRUB default unchanged
 #   .\prodesk-reboot.ps1 status            show what is set, change nothing
 # Targets are Master GRUB menu ids: ubuntu, ubuntu-old, ubuntu-grub, trixie, trixie-old, forky, forky-old, fedora,
-# fedora-old, arch, arch-lts (checked against \EFI\debian\grub.cfg on the SanDisk ESP).
+# fedora-old, arch, arch-lts, ubuntu-verify, trixie-verify, forky-verify, fedora-verify, arch-verify (checked against \EFI\debian\grub.cfg on the SanDisk ESP).
 #
 # Firmware: "bcdedit /set {fwbootmgr} bootsequence {id}" = UEFI BootNext (one boot only), the SanDisk entry found by
 #   its description "SanDisk Extreme SSD*" (an HP auto entry, its number can change). BootOrder (Windows first) and
@@ -19,7 +19,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$Ids = 'ubuntu', 'ubuntu-old', 'ubuntu-grub', 'trixie', 'trixie-old', 'forky', 'forky-old', 'fedora', 'fedora-old', 'arch', 'arch-lts'
+$Ids = 'ubuntu', 'ubuntu-old', 'ubuntu-grub', 'trixie', 'trixie-old', 'forky', 'forky-old', 'fedora', 'fedora-old', 'arch', 'arch-lts', 'ubuntu-verify', 'trixie-verify', 'forky-verify', 'fedora-verify', 'arch-verify'
 if ($Target -notin ($Ids + 'sandisk', 'status')) {
     throw "unknown target '$Target' (one of: $($Ids -join ', '), sandisk, status)"
 }

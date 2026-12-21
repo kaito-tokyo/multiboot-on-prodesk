@@ -773,6 +773,12 @@ Changed on 2026-11-21 ~12:15 JST (step 12); before that partition 2 was the whol
       file first; hash `b16273fd…` checked on both sides); manual run → result 0, source time.windows.com. Restart:
       boot 07:08:00 → task 07:08:10, result 0 → last sync 07:08:21, source time.windows.com,9.
 
+68. **Release verification boots** (2026-12-15).
+    - Added dedicated GRUB entries for Ubuntu, Debian trixie and forky, Fedora, and Arch.
+    - The Arch entry uses a separate signed UKI built by a mkinitcpio preset.
+    - Verified desktop startup and OBS recording on all five systems, then confirmed that
+      normal boot entries still reached the login screen.
+
 ## Next steps (as of 2026-11-22 18:45 JST)
 
 Done: Ubuntu, Arch (TPM-signed UKIs), Master GRUB menu with persistent default + `prodesk-reboot`, Ubuntu booted

@@ -2,7 +2,8 @@
 # Reboot the ProDesk into a chosen OS (Ubuntu, Debian and Arch run this; like grub-set-default + efibootmgr --bootnext).
 #   sudo prodesk-reboot ubuntu|arch|...        GRUB default := that entry (kept), next boot: SanDisk
 #     (any Master GRUB menu id: ubuntu, ubuntu-old, ubuntu-grub, trixie, trixie-old,
-#      forky, forky-old, fedora, fedora-old, arch, arch-lts)
+#      forky, forky-old, fedora, fedora-old, arch, arch-lts, and the release verification boots
+#      ubuntu-verify, trixie-verify, forky-verify, fedora-verify, arch-verify)
 #   sudo prodesk-reboot windows                next boot: Windows Boot Manager (GRUB default unchanged)
 #   sudo prodesk-reboot sandisk                next boot: SanDisk, GRUB default unchanged
 #   sudo prodesk-reboot status                 show what is set, change nothing
@@ -26,7 +27,7 @@ target=${1:-}; reboot=1; force=0
 for a in "${@:2}"; do
   case "$a" in --no-reboot) reboot=0;; --force) force=1;; *) echo "unknown option $a"; exit 2;; esac
 done
-case "$target" in ubuntu|ubuntu-old|ubuntu-grub|trixie|trixie-old|forky|forky-old|fedora|fedora-old|arch|arch-lts|windows|sandisk|status) ;; *)
+case "$target" in ubuntu|ubuntu-old|ubuntu-grub|trixie|trixie-old|forky|forky-old|fedora|fedora-old|arch|arch-lts|ubuntu-verify|trixie-verify|forky-verify|fedora-verify|arch-verify|windows|sandisk|status) ;; *)
   sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2;; esac
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
 command -v efibootmgr >/dev/null || { echo "efibootmgr is not installed"; exit 1; }

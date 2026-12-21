@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Mac side: switch the ProDesk to another OS over SSH, whichever OS it is running now.
 #   prodesk-switch <menu id>|windows|status
-#     menu ids: ubuntu, ubuntu-old, ubuntu-grub, trixie, trixie-old, forky, forky-old, fedora, fedora-old, arch, arch-lts
+#     menu ids: ubuntu, ubuntu-old, ubuntu-grub, trixie, trixie-old, forky, forky-old, fedora, fedora-old, arch, arch-lts,
+#     ubuntu-verify, trixie-verify, forky-verify, fedora-verify, arch-verify
 # Used by the macOS Shortcut "ProDesk OS 切り替え" (built by scripts/make-prodesk-shortcut.sh).
 #
 # Finds the running OS (scripts/prodesk-ssh.sh), then:
@@ -11,7 +12,7 @@
 set -uo pipefail
 . "$(dirname "$0")/prodesk-ssh.sh"
 
-IDS='ubuntu ubuntu-old ubuntu-grub trixie trixie-old forky forky-old fedora fedora-old arch arch-lts'
+IDS='ubuntu ubuntu-old ubuntu-grub trixie trixie-old forky forky-old fedora fedora-old arch arch-lts ubuntu-verify trixie-verify forky-verify fedora-verify arch-verify'
 
 target=${1:-}
 case " $IDS windows status " in *" $target "*) [ -n "$target" ] ;; *) false ;; esac \
